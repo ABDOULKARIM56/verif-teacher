@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "520575506109",
+    "project_id": "verif-teacher",
+    "storage_bucket": "verif-teacher.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:520575506109:android:63fd34a29b4bc1c08849d4",
+        "android_client_info": {
+          "package_name": "com.example.flutter_application_1"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCI0IFLEz2WAkIu-a2d5htki5qWL0IgwpA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
