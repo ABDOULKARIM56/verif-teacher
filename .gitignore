@@ -51,14 +51,14 @@ app.*.map.json
 # ============================================
 # Preparation git (IGNORÉS VOLONTAIREMENT)
 # ============================================
-/lib/core/
+# /lib/core/
 /lib/data/
 /lib/models/
 /lib/screen/
 /lib/services/
 /lib/widgets/
-/lib/app_services.dart
-/lib/firebase_options.dart
+# /lib/app_services.dart
+# /lib/firebase_options.dart
 
 /test/
 /consigne.txt
