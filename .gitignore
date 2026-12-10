@@ -63,6 +63,11 @@ app.*.map.json
 /test/
 /consigne.txt
 /firebase.json
+/RAPPORT_design.pptx
+/RAPPORT_final.pptx
+/RAPPORT.docx
+/RAPPORT.pptx
+/firebase.json
 /firestore.rules
 /image_bug/
 /images/
