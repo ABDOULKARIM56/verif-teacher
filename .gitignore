@@ -51,24 +51,15 @@ app.*.map.json
 # ============================================
 # Preparation git (IGNORÉS VOLONTAIREMENT) complet
 # ============================================
-# /lib/core/
-# /lib/data/
-#/lib/models/
-# /lib/screen/
-#/lib/services/ 
-#/lib/widgets/ 
-# /lib/app_services.dart
-# /lib/firebase_options.dart
 
 /test/
 /consigne.txt
-# /firebase.json
+
 /RAPPORT_design.pptx
 /RAPPORT_final.pptx
 /RAPPORT.docx
 /RAPPORT.pptx
-# /firebase.json
-# /firestore.rules
+
 /image_bug/
 /images/
 
