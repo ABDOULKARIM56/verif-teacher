@@ -1,0 +1,98 @@
+rules_version = '2';
+
+// Règles de sécurité du projet « Présences & matériel ».
+//
+// Modèle : users/{uid} contient le rôle (`teacher`, `student`, `technician`).
+// Les règles vérifient ce rôle côté serveur : un client modifié ne peut pas
+// contourner les droits de l'interface.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function role() {
+      return signedIn()
+        ? get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role
+        : '';
+    }
+
+    function isTeacher() {
+      return signedIn() && role() == 'teacher';
+    }
+
+    function isStudent() {
+      return signedIn() && role() == 'student';
+    }
+
+    function isTechnician() {
+      return signedIn() && role() == 'technician';
+    }
+
+    // Profils : chacun lit son document (et les autres pour afficher les noms),
+    // seul le propriétaire peut le modifier, sans changer son rôle.
+    match /users/{userId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.role in ['teacher', 'student', 'technician'];
+      allow update: if signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.role == resource.data.role;
+      allow delete: if false;
+    }
+
+    // Séances : seul l'enseignant propriétaire ouvre, met à jour le créneau
+    // (QR code) et clôture sa séance.
+    match /seances/{seanceId} {
+      allow read: if signedIn();
+      allow create: if isTeacher()
+        && request.resource.data.teacherId == request.auth.uid
+        && request.resource.data.active == true
+        && request.resource.data.currentSlot is int;
+      allow update: if isTeacher()
+        && resource.data.teacherId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['currentSlot', 'active', 'closedAt']);
+      allow delete: if isTeacher() && resource.data.teacherId == request.auth.uid;
+    }
+
+    // Présences : un étudiant ne peut créer que la sienne, uniquement si la
+    // séance est active et si le slot scanné correspond au slot courant.
+    // Seul le justificatif reste modifiable ensuite.
+    match /presences/{presenceId} {
+      // Un étudiant ne lit que ses propres présences ; l'enseignant lit tout
+      // pour la liste des présents et les statistiques.
+      allow read: if isTeacher()
+        || (signedIn() && resource.data.studentId == request.auth.uid);
+      allow create: if isStudent()
+        && request.resource.data.studentId == request.auth.uid
+        && presenceId == request.resource.data.seanceId + '_' + request.auth.uid
+        && request.resource.data.slot is int
+        && request.resource.data.latitude is number
+        && request.resource.data.longitude is number
+        && exists(/databases/$(database)/documents/seances/$(request.resource.data.seanceId))
+        && get(/databases/$(database)/documents/seances/$(request.resource.data.seanceId)).data.active == true
+        && request.resource.data.slot
+             == get(/databases/$(database)/documents/seances/$(request.resource.data.seanceId)).data.currentSlot;
+      allow update: if isStudent()
+        && resource.data.studentId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['justificatif']);
+      allow delete: if false;
+    }
+
+    // Matériel : le technicien gère le catalogue et les prêts, tout le monde
+    // peut consulter les statuts et l'historique.
+    match /equipements/{equipementId} {
+      allow read: if signedIn();
+      allow create, update, delete: if isTechnician();
+    }
+
+    match /prets/{pretId} {
+      allow read: if signedIn();
+      allow create, update, delete: if isTechnician();
+    }
+  }
+}
