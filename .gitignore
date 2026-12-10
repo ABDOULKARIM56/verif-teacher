@@ -56,7 +56,7 @@ app.*.map.json
 #/lib/models/
 /lib/screen/
 #/lib/services/ 
-#/lib/widgets/
+#/lib/widgets/ 
 # /lib/app_services.dart
 # /lib/firebase_options.dart
 
