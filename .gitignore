@@ -49,11 +49,11 @@ app.*.map.json
 .widget_preview/
 
 # ============================================
-# Preparation git (IGNORÉS VOLONTAIREMENT)
+# Preparation git (IGNORÉS VOLONTAIREMENT) complet
 # ============================================
 /lib/core/
 /lib/data/
-/lib/models/
+#/lib/models/
 /lib/screen/
 /lib/services/
 /lib/widgets/
