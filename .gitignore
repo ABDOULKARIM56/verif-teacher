@@ -52,9 +52,9 @@ app.*.map.json
 # Preparation git (IGNORÉS VOLONTAIREMENT) complet
 # ============================================
 # /lib/core/
-/lib/data/
+# /lib/data/
 #/lib/models/
-/lib/screen/
+# /lib/screen/
 #/lib/services/ 
 #/lib/widgets/ 
 # /lib/app_services.dart
