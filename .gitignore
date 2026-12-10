@@ -53,7 +53,7 @@ app.*.map.json
 # ============================================
 /lib/core/
 /lib/data/
-/lib/models/
+#/lib/models/
 /lib/screen/
 /lib/services/
 /lib/widgets/
