@@ -13,9 +13,11 @@ class FirebaseAuthService implements AuthService {
   final FirebaseAuth _auth;
   final FirebaseFirestore _db;
   final Map<String, AppUser> _cache = {};
+  late final Stream<AppUser?> _authState =
+      _auth.authStateChanges().asyncMap(_toAppUser);
 
   @override
-  Stream<AppUser?> get authState => _auth.authStateChanges().asyncMap(_toAppUser);
+  Stream<AppUser?> get authState => _authState;
 
   @override
   AppUser? get currentUser {
@@ -71,11 +73,16 @@ class FirebaseAuthService implements AuthService {
       return appUser;
     } on FirebaseAuthException catch (error) {
       throw AuthException(_messageFor(error));
+    } on FirebaseException catch (error) {
+      throw AuthException(
+        error.message ?? 'Erreur Firestore (${error.code}).',
+      );
     } on AuthException {
       rethrow;
-    } catch (_) {
-      throw const AuthException(
-        'Connexion impossible. Vérifiez votre réseau puis réessayez.',
+    } catch (error) {
+      throw AuthException(
+        'Connexion impossible. Vérifiez votre réseau puis réessayez. '
+        'Détail : $error',
       );
     }
   }
@@ -105,16 +112,33 @@ class FirebaseAuthService implements AuthService {
         email: email.trim().toLowerCase(),
         role: role,
       );
-      await _db.collection('users').doc(user.uid).set(appUser.toMap());
+      try {
+        await _db.collection('users').doc(user.uid).set(appUser.toMap());
+      } on FirebaseException catch (error) {
+        // Évite de laisser un compte Auth orphelin si l'écriture du profil échoue.
+        try {
+          await user.delete();
+        } catch (_) {}
+        throw AuthException(
+          'Écriture du profil impossible (${error.code}) : '
+          '${error.message ?? 'vérifiez les règles Firestore et la connexion.'}',
+        );
+      }
       _cache[user.uid] = appUser;
       return appUser;
     } on FirebaseAuthException catch (error) {
       throw AuthException(_messageFor(error));
+    } on FirebaseException catch (error) {
+      throw AuthException(
+        'Création du compte impossible (${error.code}) : '
+        '${error.message ?? 'vérifiez votre réseau.'}',
+      );
     } on AuthException {
       rethrow;
-    } catch (_) {
-      throw const AuthException(
-        'Création du compte impossible. Vérifiez votre réseau puis réessayez.',
+    } catch (error) {
+      throw AuthException(
+        'Création du compte impossible. Vérifiez votre réseau puis réessayez. '
+        'Détail : $error',
       );
     }
   }
@@ -139,6 +163,9 @@ class FirebaseAuthService implements AuthService {
         return 'Un compte existe déjà avec cet email.';
       case 'weak-password':
         return 'Le mot de passe doit contenir au moins 6 caractères.';
+      case 'operation-not-allowed':
+        return 'La connexion par email/mot de passe n\'est pas activée dans '
+            'Firebase (Authentication → Email/Mot de passe).';
       case 'network-request-failed':
         return 'Pas de connexion réseau. Réessayez plus tard.';
       case 'too-many-requests':

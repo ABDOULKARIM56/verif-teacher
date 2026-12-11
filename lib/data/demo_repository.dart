@@ -15,6 +15,16 @@ class DemoRepository implements AppRepository {
 
   final StreamController<void> _changes = StreamController<void>.broadcast();
 
+  Stream<List<Seance>>? _watchSeancesStream;
+  Stream<List<Seance>>? _watchActiveSeancesStream;
+  final Map<String, Stream<List<Presence>>> _watchPresencesForSeanceStreams = {};
+  final Map<String, Stream<List<Presence>>> _watchPresencesForStudentStreams = {};
+  Stream<List<Presence>>? _watchAllPresencesStream;
+  Stream<List<Equipement>>? _watchEquipementsStream;
+  Stream<List<Pret>>? _watchPretsStream;
+  final Map<String, Stream<List<Pret>>> _watchPretsForStudentStreams = {};
+  Stream<List<AppUser>>? _watchStudentsStream;
+
   final List<AppUser> _students = [];
   final List<Seance> _seances = [];
   final List<Presence> _presences = [];
@@ -204,20 +214,20 @@ class DemoRepository implements AppRepository {
 
   @override
   Stream<List<Seance>> watchSeances() {
-    return _watchList(() {
+    return _watchSeancesStream ??= _watchList(() {
       final list = [..._seances]
         ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
       return list;
-    });
+    }).asBroadcastStream();
   }
 
   @override
   Stream<List<Seance>> watchActiveSeances() {
-    return _watchList(() {
+    return _watchActiveSeancesStream ??= _watchList(() {
       final list = _seances.where((seance) => seance.active).toList()
         ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
       return list;
-    });
+    }).asBroadcastStream();
   }
 
   @override
@@ -261,31 +271,39 @@ class DemoRepository implements AppRepository {
 
   @override
   Stream<List<Presence>> watchPresencesForSeance(String seanceId) {
-    return _watchList(() {
-      final list =
-          _presences.where((presence) => presence.seanceId == seanceId).toList()
-            ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
-      return list;
-    });
+    return _watchPresencesForSeanceStreams.putIfAbsent(
+      seanceId,
+      () => _watchList(() {
+        final list = _presences
+            .where((presence) => presence.seanceId == seanceId)
+            .toList()
+          ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+        return list;
+      }).asBroadcastStream(),
+    );
   }
 
   @override
   Stream<List<Presence>> watchPresencesForStudent(String studentId) {
-    return _watchList(() {
-      final list =
-          _presences.where((presence) => presence.studentId == studentId).toList()
-            ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
-      return list;
-    });
+    return _watchPresencesForStudentStreams.putIfAbsent(
+      studentId,
+      () => _watchList(() {
+        final list = _presences
+            .where((presence) => presence.studentId == studentId)
+            .toList()
+          ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+        return list;
+      }).asBroadcastStream(),
+    );
   }
 
   @override
   Stream<List<Presence>> watchAllPresences() {
-    return _watchList(() {
+    return _watchAllPresencesStream ??= _watchList(() {
       final list = [..._presences]
         ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
       return list;
-    });
+    }).asBroadcastStream();
   }
 
   @override
@@ -330,11 +348,11 @@ class DemoRepository implements AppRepository {
 
   @override
   Stream<List<Equipement>> watchEquipements() {
-    return _watchList(() {
+    return _watchEquipementsStream ??= _watchList(() {
       final list = [..._equipements]
         ..sort((a, b) => a.nom.toLowerCase().compareTo(b.nom.toLowerCase()));
       return list;
-    });
+    }).asBroadcastStream();
   }
 
   @override
@@ -372,20 +390,25 @@ class DemoRepository implements AppRepository {
 
   @override
   Stream<List<Pret>> watchPrets() {
-    return _watchList(() {
+    return _watchPretsStream ??= _watchList(() {
       final list = [..._prets]
         ..sort((a, b) => b.dateSortie.compareTo(a.dateSortie));
       return list;
-    });
+    }).asBroadcastStream();
   }
 
   @override
   Stream<List<Pret>> watchPretsForStudent(String studentId) {
-    return _watchList(() {
-      final list = _prets.where((pret) => pret.studentId == studentId).toList()
-        ..sort((a, b) => b.dateSortie.compareTo(a.dateSortie));
-      return list;
-    });
+    return _watchPretsForStudentStreams.putIfAbsent(
+      studentId,
+      () => _watchList(() {
+        final list = _prets
+            .where((pret) => pret.studentId == studentId)
+            .toList()
+          ..sort((a, b) => b.dateSortie.compareTo(a.dateSortie));
+        return list;
+      }).asBroadcastStream(),
+    );
   }
 
   @override
@@ -441,10 +464,10 @@ class DemoRepository implements AppRepository {
 
   @override
   Stream<List<AppUser>> watchStudents() {
-    return _watchList(() {
+    return _watchStudentsStream ??= _watchList(() {
       final list = [..._students]
         ..sort((a, b) => a.nom.toLowerCase().compareTo(b.nom.toLowerCase()));
       return list;
-    });
+    }).asBroadcastStream();
   }
 }
