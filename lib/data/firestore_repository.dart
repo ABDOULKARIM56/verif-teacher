@@ -13,6 +13,16 @@ class FirestoreRepository implements AppRepository {
 
   final FirebaseFirestore _db;
 
+  Stream<List<Seance>>? _watchSeancesStream;
+  Stream<List<Seance>>? _watchActiveSeancesStream;
+  final Map<String, Stream<List<Presence>>> _watchPresencesForSeanceStreams = {};
+  final Map<String, Stream<List<Presence>>> _watchPresencesForStudentStreams = {};
+  Stream<List<Presence>>? _watchAllPresencesStream;
+  Stream<List<Equipement>>? _watchEquipementsStream;
+  Stream<List<Pret>>? _watchPretsStream;
+  final Map<String, Stream<List<Pret>>> _watchPretsForStudentStreams = {};
+  Stream<List<AppUser>>? _watchStudentsStream;
+
   CollectionReference<Map<String, dynamic>> get _users =>
       _db.collection('users');
   CollectionReference<Map<String, dynamic>> get _seances =>
@@ -48,20 +58,20 @@ class FirestoreRepository implements AppRepository {
 
   @override
   Stream<List<Seance>> watchSeances() {
-    return _watch(
+    return _watchSeancesStream ??= _watch(
       _seances,
       Seance.fromMap,
       (a, b) => _byCreatedDesc((s) => s.createdAt, a, b),
-    );
+    ).asBroadcastStream();
   }
 
   @override
   Stream<List<Seance>> watchActiveSeances() {
-    return _watch(
+    return _watchActiveSeancesStream ??= _watch(
       _seances.where('active', isEqualTo: true),
       Seance.fromMap,
       (a, b) => _byCreatedDesc((s) => s.createdAt, a, b),
-    );
+    ).asBroadcastStream();
   }
 
   @override
@@ -98,29 +108,35 @@ class FirestoreRepository implements AppRepository {
 
   @override
   Stream<List<Presence>> watchPresencesForSeance(String seanceId) {
-    return _watch(
-      _presences.where('seanceId', isEqualTo: seanceId),
-      Presence.fromMap,
-      (a, b) => a.createdAt.compareTo(b.createdAt),
+    return _watchPresencesForSeanceStreams.putIfAbsent(
+      seanceId,
+      () => _watch(
+        _presences.where('seanceId', isEqualTo: seanceId),
+        Presence.fromMap,
+        (a, b) => a.createdAt.compareTo(b.createdAt),
+      ).asBroadcastStream(),
     );
   }
 
   @override
   Stream<List<Presence>> watchPresencesForStudent(String studentId) {
-    return _watch(
-      _presences.where('studentId', isEqualTo: studentId),
-      Presence.fromMap,
-      (a, b) => _byCreatedDesc((p) => p.createdAt, a, b),
+    return _watchPresencesForStudentStreams.putIfAbsent(
+      studentId,
+      () => _watch(
+        _presences.where('studentId', isEqualTo: studentId),
+        Presence.fromMap,
+        (a, b) => _byCreatedDesc((p) => p.createdAt, a, b),
+      ).asBroadcastStream(),
     );
   }
 
   @override
   Stream<List<Presence>> watchAllPresences() {
-    return _watch(
+    return _watchAllPresencesStream ??= _watch(
       _presences,
       Presence.fromMap,
       (a, b) => _byCreatedDesc((p) => p.createdAt, a, b),
-    );
+    ).asBroadcastStream();
   }
 
   @override
@@ -164,11 +180,11 @@ class FirestoreRepository implements AppRepository {
 
   @override
   Stream<List<Equipement>> watchEquipements() {
-    return _watch(
+    return _watchEquipementsStream ??= _watch(
       _equipements,
       Equipement.fromMap,
       (a, b) => a.nom.toLowerCase().compareTo(b.nom.toLowerCase()),
-    );
+    ).asBroadcastStream();
   }
 
   @override
@@ -207,19 +223,22 @@ class FirestoreRepository implements AppRepository {
 
   @override
   Stream<List<Pret>> watchPrets() {
-    return _watch(
+    return _watchPretsStream ??= _watch(
       _prets,
       Pret.fromMap,
       (a, b) => _byCreatedDesc((p) => p.dateSortie, a, b),
-    );
+    ).asBroadcastStream();
   }
 
   @override
   Stream<List<Pret>> watchPretsForStudent(String studentId) {
-    return _watch(
-      _prets.where('studentId', isEqualTo: studentId),
-      Pret.fromMap,
-      (a, b) => _byCreatedDesc((p) => p.dateSortie, a, b),
+    return _watchPretsForStudentStreams.putIfAbsent(
+      studentId,
+      () => _watch(
+        _prets.where('studentId', isEqualTo: studentId),
+        Pret.fromMap,
+        (a, b) => _byCreatedDesc((p) => p.dateSortie, a, b),
+      ).asBroadcastStream(),
     );
   }
 
@@ -274,10 +293,10 @@ class FirestoreRepository implements AppRepository {
 
   @override
   Stream<List<AppUser>> watchStudents() {
-    return _watch(
+    return _watchStudentsStream ??= _watch(
       _users.where('role', isEqualTo: UserRole.student.name),
       AppUser.fromMap,
       (a, b) => a.nom.toLowerCase().compareTo(b.nom.toLowerCase()),
-    );
+    ).asBroadcastStream();
   }
 }

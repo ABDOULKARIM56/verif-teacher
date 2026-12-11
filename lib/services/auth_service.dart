@@ -59,11 +59,15 @@ class DemoAuthService implements AuthService {
 
   AppUser? _current;
 
-  @override
-  Stream<AppUser?> get authState async* {
+  late final Stream<AppUser?> _authState = _buildAuthState();
+
+  Stream<AppUser?> _buildAuthState() async* {
     yield _current;
     yield* _controller.stream;
   }
+
+  @override
+  Stream<AppUser?> get authState => _authState;
 
   @override
   AppUser? get currentUser => _current;
