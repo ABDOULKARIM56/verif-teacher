@@ -104,6 +104,7 @@ app.*.map.json
 **/ios/Flutter/flutter_assets/
 **/ios/Flutter/flutter_export_environment.sh
 **/ios/ServiceDefinitions.json
+.freebuff 
 **/ios/Runner/GeneratedPluginRegistrant.*
 
 # macOS
