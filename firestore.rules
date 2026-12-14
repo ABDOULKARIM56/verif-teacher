@@ -64,8 +64,13 @@ service cloud.firestore {
     match /presences/{presenceId} {
       // Un étudiant ne lit que ses propres présences ; l'enseignant lit tout
       // pour la liste des présents et les statistiques.
+      // Le propriétaire peut aussi lire l'identifiant de son futur pointage
+      // (document absent) : c'est le contrôle de doublon de markPresent().
       allow read: if isTeacher()
-        || (signedIn() && resource.data.studentId == request.auth.uid);
+        || (signedIn() && resource != null
+            && resource.data.studentId == request.auth.uid)
+        || (signedIn() && resource == null
+            && presenceId.matches('.*_' + request.auth.uid));
       allow create: if isStudent()
         && request.resource.data.studentId == request.auth.uid
         && presenceId == request.resource.data.seanceId + '_' + request.auth.uid
