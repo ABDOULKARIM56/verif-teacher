@@ -8,6 +8,8 @@
 .build/
 .buildlog/
 .les_apk/
+.freebuff/
+.agents/
 .history
 .svn/
 .swiftpm/
