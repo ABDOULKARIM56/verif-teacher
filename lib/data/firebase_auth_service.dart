@@ -87,6 +87,7 @@ class FirebaseAuthService implements AuthService {
       }
       final appUser = AppUser.fromMap(user.uid, doc.data()!);
       _cache[user.uid] = appUser;
+      _profileUpdates.add(appUser);
       return appUser;
     } on FirebaseAuthException catch (error) {
       throw AuthException(_messageFor(error));
@@ -165,6 +166,7 @@ class FirebaseAuthService implements AuthService {
   @override
   Future<void> signOut() async {
     _cache.clear();
+    _profileUpdates.add(null);
     await _auth.signOut();
   }
 

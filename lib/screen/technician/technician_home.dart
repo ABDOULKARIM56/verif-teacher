@@ -102,10 +102,14 @@ class _TechnicianHomeState extends State<TechnicianHome>
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            QrImageView(
-              data: QrService.equipmentPayload(equipement.code),
-              size: 220,
-              backgroundColor: Colors.white,
+            SizedBox(
+              width: 220,
+              height: 220,
+              child: QrImageView(
+                data: QrService.equipmentPayload(equipement.code),
+                size: 220,
+                backgroundColor: Colors.white,
+              ),
             ),
             const SizedBox(height: 12),
             SelectableText(
