@@ -16,14 +16,6 @@ import 'firebase_options.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final services = await _buildServices();
-  if (services.demoMode) {
-    try {
-      await services.auth.signIn(
-        email: 'technicien@emig.ml',
-        password: '123456',
-      );
-    } catch (_) {}
-  }
   runApp(EmigApp(services: services));
 }
 

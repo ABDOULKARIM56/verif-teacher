@@ -41,9 +41,7 @@ Future<AppServices> _buildServices() async {
     repository = FirestoreRepository();
     auth = FirebaseAuthService();
     demoMode = false;
-  } catch (error, stackTrace) {
-    // ignore: avoid_print
-    print('Firebase init failed, falling back to demo mode: $error\n$stackTrace');
+  } catch (_) {
     final demoRepository = DemoRepository();
     repository = demoRepository;
     auth = DemoAuthService(repository: demoRepository);

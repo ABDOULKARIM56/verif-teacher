@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
@@ -13,8 +15,23 @@ class FirebaseAuthService implements AuthService {
   final FirebaseAuth _auth;
   final FirebaseFirestore _db;
   final Map<String, AppUser> _cache = {};
-  late final Stream<AppUser?> _authState =
-      _auth.authStateChanges().asyncMap(_toAppUser);
+  final StreamController<AppUser?> _profileUpdates =
+      StreamController<AppUser?>.broadcast();
+  late final Stream<AppUser?> _authState = Stream.multi((controller) {
+    final authSubscription =
+        _auth.userChanges().asyncMap(_toAppUser).listen(
+              controller.add,
+              onError: controller.addError,
+            );
+    final profileSubscription = _profileUpdates.stream.listen(
+      controller.add,
+      onError: controller.addError,
+    );
+    controller.onCancel = () async {
+      await authSubscription.cancel();
+      await profileSubscription.cancel();
+    };
+  });
 
   @override
   Stream<AppUser?> get authState => _authState;
@@ -39,7 +56,7 @@ class FirebaseAuthService implements AuthService {
     } catch (_) {
       // Mode hors ligne : on garde les informations minimales de la session.
     }
-    return AppUser(
+    return _cache[user.uid] ?? AppUser(
       id: user.uid,
       nom: user.displayName ?? user.email ?? 'Utilisateur',
       matricule: '',
@@ -112,10 +129,12 @@ class FirebaseAuthService implements AuthService {
         email: email.trim().toLowerCase(),
         role: role,
       );
+      _cache[user.uid] = appUser;
       try {
         await _db.collection('users').doc(user.uid).set(appUser.toMap());
       } on FirebaseException catch (error) {
         // Évite de laisser un compte Auth orphelin si l'écriture du profil échoue.
+        _cache.remove(user.uid);
         try {
           await user.delete();
         } catch (_) {}
@@ -124,7 +143,7 @@ class FirebaseAuthService implements AuthService {
           '${error.message ?? 'vérifiez les règles Firestore et la connexion.'}',
         );
       }
-      _cache[user.uid] = appUser;
+      _profileUpdates.add(appUser);
       return appUser;
     } on FirebaseAuthException catch (error) {
       throw AuthException(_messageFor(error));
