@@ -59,7 +59,8 @@ service cloud.firestore {
     }
 
     // Présences : un étudiant ne peut créer que la sienne, uniquement si la
-    // séance est active et si le slot scanné correspond au slot courant.
+    // séance est active et si le slot scanné est le slot courant ou celui précédent
+    // (l'enseignant pousse le nouveau slot au moment du changement).
     // Seul le justificatif reste modifiable ensuite.
     match /presences/{presenceId} {
       // Un étudiant ne lit que ses propres présences ; l'enseignant lit tout
@@ -75,12 +76,13 @@ service cloud.firestore {
         && request.resource.data.studentId == request.auth.uid
         && presenceId == request.resource.data.seanceId + '_' + request.auth.uid
         && request.resource.data.slot is int
+        && request.resource.data.slot
+             in [get(/databases/$(database)/documents/seances/$(request.resource.data.seanceId)).data.currentSlot,
+                 get(/databases/$(database)/documents/seances/$(request.resource.data.seanceId)).data.currentSlot - 1]
         && request.resource.data.latitude is number
         && request.resource.data.longitude is number
         && exists(/databases/$(database)/documents/seances/$(request.resource.data.seanceId))
-        && get(/databases/$(database)/documents/seances/$(request.resource.data.seanceId)).data.active == true
-        && request.resource.data.slot
-             == get(/databases/$(database)/documents/seances/$(request.resource.data.seanceId)).data.currentSlot;
+        && get(/databases/$(database)/documents/seances/$(request.resource.data.seanceId)).data.active == true;
       allow update: if isStudent()
         && resource.data.studentId == request.auth.uid
         && request.resource.data.diff(resource.data).affectedKeys()

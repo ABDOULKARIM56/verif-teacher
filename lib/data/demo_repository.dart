@@ -5,6 +5,7 @@ import '../models/models.dart';
 import '../services/location_service.dart';
 import '../services/qr_service.dart';
 import '../services/repository.dart';
+import 'stream_cache.dart';
 
 /// Dépôt en mémoire : permet de démontrer toutes les fonctionnalités sans
 /// projet Firebase configuré (et de tester l'interface sans réseau).
@@ -198,11 +199,13 @@ class DemoRepository implements AppRepository {
     );
   }
 
-  Stream<List<T>> _watchList<T>(List<T> Function() read) async* {
-    yield read();
-    await for (final _ in _changes.stream) {
+  Stream<List<T>> _watchList<T>(List<T> Function() read) {
+    return cachedBroadcastStream<List<T>>(() async* {
       yield read();
-    }
+      await for (final _ in _changes.stream) {
+        yield read();
+      }
+    });
   }
 
   void _notify() => _changes.add(null);
@@ -218,7 +221,7 @@ class DemoRepository implements AppRepository {
       final list = [..._seances]
         ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
       return list;
-    }).asBroadcastStream();
+    });
   }
 
   @override
@@ -227,7 +230,7 @@ class DemoRepository implements AppRepository {
       final list = _seances.where((seance) => seance.active).toList()
         ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
       return list;
-    }).asBroadcastStream();
+    });
   }
 
   @override
@@ -279,7 +282,7 @@ class DemoRepository implements AppRepository {
             .toList()
           ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
         return list;
-      }).asBroadcastStream(),
+      }),
     );
   }
 
@@ -293,7 +296,7 @@ class DemoRepository implements AppRepository {
             .toList()
           ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
         return list;
-      }).asBroadcastStream(),
+      }),
     );
   }
 
@@ -303,7 +306,7 @@ class DemoRepository implements AppRepository {
       final list = [..._presences]
         ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
       return list;
-    }).asBroadcastStream();
+    });
   }
 
   @override
@@ -352,7 +355,7 @@ class DemoRepository implements AppRepository {
       final list = [..._equipements]
         ..sort((a, b) => a.nom.toLowerCase().compareTo(b.nom.toLowerCase()));
       return list;
-    }).asBroadcastStream();
+    });
   }
 
   @override
@@ -394,7 +397,7 @@ class DemoRepository implements AppRepository {
       final list = [..._prets]
         ..sort((a, b) => b.dateSortie.compareTo(a.dateSortie));
       return list;
-    }).asBroadcastStream();
+    });
   }
 
   @override
@@ -407,7 +410,7 @@ class DemoRepository implements AppRepository {
             .toList()
           ..sort((a, b) => b.dateSortie.compareTo(a.dateSortie));
         return list;
-      }).asBroadcastStream(),
+      }),
     );
   }
 
@@ -468,6 +471,6 @@ class DemoRepository implements AppRepository {
       final list = [..._students]
         ..sort((a, b) => a.nom.toLowerCase().compareTo(b.nom.toLowerCase()));
       return list;
-    }).asBroadcastStream();
+    });
   }
 }

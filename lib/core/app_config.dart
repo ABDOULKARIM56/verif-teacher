@@ -20,8 +20,8 @@ class AppConfig {
   static const Duration qrSlotDuration = Duration(seconds: 30);
 
   /// Tolérance accordée à un étudiant qui scanne juste au moment du changement.
-  /// Doit rester 0 : les règles Firestore exigent `slot == currentSlot`.
-  static const int qrGraceSlots = 0;
+  /// L'enseignant pousse le nouveau créneau au moment du changement, donc le code précédent reste accepté.
+  static const int qrGraceSlots = 1;
 
   /// Intervalle de rafraîchissement de l'écran enseignant.
   static const Duration qrRefreshInterval = Duration(seconds: 2);

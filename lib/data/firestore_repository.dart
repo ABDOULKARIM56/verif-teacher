@@ -4,6 +4,7 @@ import '../models/models.dart';
 import '../services/location_service.dart';
 import '../services/qr_service.dart';
 import '../services/repository.dart';
+import 'stream_cache.dart';
 
 /// Dépôt de production : collections `users`, `seances`, `presences`,
 /// `equipements`, `prets` (voir firestore.rules).
@@ -39,13 +40,15 @@ class FirestoreRepository implements AppRepository {
     T Function(String id, Map<String, dynamic> data) fromMap,
     int Function(T a, T b) compare,
   ) {
-    return query.snapshots().map((snapshot) {
-      final list = snapshot.docs
-          .map((doc) => fromMap(doc.id, doc.data()))
-          .toList()
-        ..sort(compare);
-      return list;
-    });
+    return cachedBroadcastStream<List<T>>(
+      () => query.snapshots().map((snapshot) {
+        final list = snapshot.docs
+            .map((doc) => fromMap(doc.id, doc.data()))
+            .toList()
+          ..sort(compare);
+        return list;
+      }),
+    );
   }
 
   static int _byCreatedDesc<T>(
@@ -62,7 +65,7 @@ class FirestoreRepository implements AppRepository {
       _seances,
       Seance.fromMap,
       (a, b) => _byCreatedDesc((s) => s.createdAt, a, b),
-    ).asBroadcastStream();
+    );
   }
 
   @override
@@ -71,7 +74,7 @@ class FirestoreRepository implements AppRepository {
       _seances.where('active', isEqualTo: true),
       Seance.fromMap,
       (a, b) => _byCreatedDesc((s) => s.createdAt, a, b),
-    ).asBroadcastStream();
+    );
   }
 
   @override
@@ -114,7 +117,7 @@ class FirestoreRepository implements AppRepository {
         _presences.where('seanceId', isEqualTo: seanceId),
         Presence.fromMap,
         (a, b) => a.createdAt.compareTo(b.createdAt),
-      ).asBroadcastStream(),
+      ),
     );
   }
 
@@ -126,7 +129,7 @@ class FirestoreRepository implements AppRepository {
         _presences.where('studentId', isEqualTo: studentId),
         Presence.fromMap,
         (a, b) => _byCreatedDesc((p) => p.createdAt, a, b),
-      ).asBroadcastStream(),
+      ),
     );
   }
 
@@ -136,7 +139,7 @@ class FirestoreRepository implements AppRepository {
       _presences,
       Presence.fromMap,
       (a, b) => _byCreatedDesc((p) => p.createdAt, a, b),
-    ).asBroadcastStream();
+    );
   }
 
   @override
@@ -184,7 +187,7 @@ class FirestoreRepository implements AppRepository {
       _equipements,
       Equipement.fromMap,
       (a, b) => a.nom.toLowerCase().compareTo(b.nom.toLowerCase()),
-    ).asBroadcastStream();
+    );
   }
 
   @override
@@ -227,7 +230,7 @@ class FirestoreRepository implements AppRepository {
       _prets,
       Pret.fromMap,
       (a, b) => _byCreatedDesc((p) => p.dateSortie, a, b),
-    ).asBroadcastStream();
+    );
   }
 
   @override
@@ -238,7 +241,7 @@ class FirestoreRepository implements AppRepository {
         _prets.where('studentId', isEqualTo: studentId),
         Pret.fromMap,
         (a, b) => _byCreatedDesc((p) => p.dateSortie, a, b),
-      ).asBroadcastStream(),
+      ),
     );
   }
 
@@ -297,6 +300,6 @@ class FirestoreRepository implements AppRepository {
       _users.where('role', isEqualTo: UserRole.student.name),
       AppUser.fromMap,
       (a, b) => a.nom.toLowerCase().compareTo(b.nom.toLowerCase()),
-    ).asBroadcastStream();
+    );
   }
 }
