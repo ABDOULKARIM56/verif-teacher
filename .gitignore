@@ -9,6 +9,9 @@
 .buildlog/
 .les_apk/
 .freebuff/
+freebuff/
+/.freebuff/
+/.freebuff
 .agents/
 .history
 .svn/
